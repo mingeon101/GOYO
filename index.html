@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -6,7 +7,6 @@
     <title>Goyo - 고요한 필사</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@200;400;700&display=swap">
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         body {
@@ -14,30 +14,35 @@
             -webkit-font-smoothing: antialiased;
             user-select: none;
             touch-action: manipulation;
-            transition: background-color 0.5s ease, color 0.5s ease;
+            transition: background-color 0.4s ease, color 0.4s ease;
         }
         .font-sans { font-family: system-ui, -apple-system, sans-serif; }
         canvas { touch-action: none; cursor: crosshair; }
-        textarea { outline: none; resize: none; }
+        textarea { outline: none; resize: none; background: transparent; }
         ::-webkit-scrollbar { display: none; }
         
-        .fade-in { animation: fadeIn 0.6s ease-out forwards; }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
+            from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         .dark-mode { background-color: #09090b; color: #f4f4f5; }
         .light-mode { background-color: #fcfcf9; color: #18181b; }
         
-        .tab-active { opacity: 1 !important; transform: scale(1.1); }
-        .tab-inactive { opacity: 0.2; }
+        .tab-active { opacity: 1 !important; transform: scale(1.05); font-weight: bold; }
+        .tab-inactive { opacity: 0.3; }
+
+        .glass-nav {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
     </style>
 </head>
 <body class="light-mode">
     <div id="app" class="min-h-screen flex flex-col">
-        <!-- Header -->
-        <header class="fixed top-0 w-full z-50 flex justify-between items-center px-6 py-5 backdrop-blur-md">
+        <!-- 상단 헤더 -->
+        <header class="fixed top-0 w-full z-50 flex justify-between items-center px-6 py-5 glass-nav">
             <div class="flex items-center gap-4">
                 <button id="back-btn" class="hidden p-2 rounded-full hover:bg-zinc-500/10 transition-colors">
                     <i data-lucide="chevron-left"></i>
@@ -49,32 +54,32 @@
             </button>
         </header>
 
-        <!-- Main Content -->
+        <!-- 메인 컨텐츠 영역 -->
         <main id="main-content" class="pt-24 pb-32 px-6 max-w-2xl mx-auto w-full flex-1">
-            <!-- Content will be injected here -->
+            <!-- 자바스크립트로 컨텐츠 주입 -->
         </main>
 
-        <!-- Bottom Navigation -->
-        <nav id="bottom-nav" class="fixed bottom-0 w-full z-40 border-t backdrop-blur-xl border-zinc-100">
+        <!-- 하단 네비게이션 -->
+        <nav id="bottom-nav" class="fixed bottom-0 w-full z-40 border-t glass-nav border-zinc-100/10">
             <div class="max-w-md mx-auto flex justify-around p-6">
                 <button onclick="router.navigate('home')" id="nav-home" class="flex flex-col items-center gap-1.5 transition-all">
                     <i data-lucide="book-open"></i>
-                    <span class="text-[8px] uppercase tracking-widest font-sans font-bold">Discover</span>
+                    <span class="text-[9px] uppercase tracking-widest font-sans">Discover</span>
                 </button>
                 <button onclick="router.navigate('archive')" id="nav-archive" class="flex flex-col items-center gap-1.5 transition-all">
                     <i data-lucide="library"></i>
-                    <span class="text-[8px] uppercase tracking-widest font-sans font-bold">Library</span>
+                    <span class="text-[9px] uppercase tracking-widest font-sans">Library</span>
                 </button>
                 <button onclick="router.navigate('settings')" id="nav-settings" class="flex flex-col items-center gap-1.5 transition-all">
                     <i data-lucide="settings"></i>
-                    <span class="text-[8px] uppercase tracking-widest font-sans font-bold">Settings</span>
+                    <span class="text-[9px] uppercase tracking-widest font-sans">Settings</span>
                 </button>
             </div>
         </nav>
     </div>
 
     <script>
-        // --- Data ---
+        // --- 상수 및 설정 데이터 ---
         const ALL_QUOTES = [
             { id: 1, category: "Poetry", author: "윤동주", title: "서시", content: "죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를,\n잎새에 이는 바람에도 나는 괴로워했다." },
             { id: 2, category: "Literature", author: "알베르 카뮈", title: "이방인", content: "오늘 엄마가 죽었다. 아니 어쩌면 어제였는지도 모른다." },
@@ -86,21 +91,303 @@
             { id: 8, category: "Philosophy", author: "니체", title: "차라투스트라는 이렇게 말했다", content: "나를 죽이지 못하는 것은 나를 더 강하게 만든다." }
         ];
 
-        // --- State Management ---
+        const AVAILABLE_CATEGORIES = ["Poetry", "Literature", "Philosophy"];
+
+        // --- 앱 상태 관리 ---
         const state = {
             view: 'home',
             isDarkMode: localStorage.getItem('goyo_theme') === 'dark',
-            activeCategories: JSON.parse(localStorage.getItem('goyo_categories')) || ["Poetry", "Literature", "Philosophy"],
+            activeCategories: JSON.parse(localStorage.getItem('goyo_categories')) || [...AVAILABLE_CATEGORIES],
             archives: JSON.parse(localStorage.getItem('goyo_archives')) || [],
             currentQuote: null,
-            writingMode: 'handwriting', // 'handwriting' or 'typing'
+            writingMode: 'handwriting',
             isDrawing: false,
             ctx: null
         };
 
-        // --- Utils ---
+        // --- 유틸리티 함수 ---
         const updateIcons = () => lucide.createIcons();
         
+        const saveToLocal = () => {
+            localStorage.setItem('goyo_theme', state.isDarkMode ? 'dark' : 'light');
+            localStorage.setItem('goyo_categories', JSON.stringify(state.activeCategories));
+            localStorage.setItem('goyo_archives', JSON.stringify(state.archives));
+        };
+
+        const toggleTheme = () => {
+            state.isDarkMode = !state.isDarkMode;
+            applyTheme();
+            saveToLocal();
+            if (state.view === 'write') router.render(); 
+        };
+
+        const applyTheme = () => {
+            document.body.className = state.isDarkMode ? 'dark-mode' : 'light-mode';
+            document.getElementById('theme-icon').setAttribute('data-lucide', state.isDarkMode ? 'sun' : 'moon');
+            const nav = document.getElementById('bottom-nav');
+            if (state.isDarkMode) {
+                nav.classList.add('bg-zinc-950/80', 'border-zinc-900', 'text-zinc-100');
+                nav.classList.remove('bg-[#fcfcf9]/80', 'border-zinc-100', 'text-zinc-900');
+            } else {
+                nav.classList.remove('bg-zinc-950/80', 'border-zinc-900', 'text-zinc-100');
+                nav.classList.add('bg-[#fcfcf9]/80', 'border-zinc-100', 'text-zinc-900');
+            }
+            updateIcons();
+        };
+
+        // --- 라우터 및 렌더링 ---
+        const router = {
+            navigate: (view, params = {}) => {
+                state.view = view;
+                if (params.quote) state.currentQuote = params.quote;
+                router.render();
+            },
+            render: () => {
+                const main = document.getElementById('main-content');
+                const backBtn = document.getElementById('back-btn');
+                
+                // 네비게이션 상태 업데이트
+                document.querySelectorAll('nav button').forEach(btn => btn.className = 'flex flex-col items-center gap-1.5 transition-all tab-inactive');
+                const activeNav = document.getElementById(`nav-${state.view}`);
+                if (activeNav) activeNav.classList.add('tab-active');
+                if (activeNav) activeNav.classList.remove('tab-inactive');
+
+                if (state.view === 'home') {
+                    backBtn.classList.add('hidden');
+                    const filtered = ALL_QUOTES.filter(q => state.activeCategories.includes(q.category)).sort(() => Math.random() - 0.5);
+                    
+                    main.innerHTML = `
+                        <div class="space-y-12 fade-in">
+                            <div class="flex justify-between items-end">
+                                <div class="space-y-3">
+                                    <h2 class="text-3xl font-light tracking-tight">당신의 문장</h2>
+                                    <p class="text-sm opacity-40 font-sans tracking-wide">오늘의 추천 문장들을 확인하세요.</p>
+                                </div>
+                                <button onclick="router.render()" class="p-3 rounded-full opacity-30 hover:opacity-100 transition-opacity">
+                                    <i data-lucide="refresh-cw"></i>
+                                </button>
+                            </div>
+                            <div class="grid gap-6">
+                                ${filtered.length ? filtered.map(q => `
+                                    <div onclick='router.navigate("write", {quote: ${JSON.stringify(q)}})' class="p-8 rounded-3xl cursor-pointer border transition-all duration-300 ${state.isDarkMode ? 'bg-zinc-900/40 border-zinc-800 hover:border-zinc-700' : 'bg-white border-zinc-100 shadow-sm hover:shadow-xl'}">
+                                        <span class="text-[10px] uppercase tracking-widest opacity-30 block mb-4 italic font-sans">${q.category}</span>
+                                        <p class="text-lg leading-relaxed mb-4 opacity-80 italic">"${q.content.split('\n')[0]}..."</p>
+                                        <p class="text-sm opacity-30 text-right">— ${q.author}</p>
+                                    </div>
+                                `).join('') : '<p class="py-20 text-center opacity-30 font-sans">설정에서 카테고리를 선택해주세요.</p>'}
+                            </div>
+                        </div>
+                    `;
+                } else if (state.view === 'write') {
+                    backBtn.classList.remove('hidden');
+                    backBtn.onclick = () => router.navigate('home');
+                    
+                    main.innerHTML = `
+                        <div class="flex-1 flex flex-col fade-in">
+                            <div class="flex justify-center mb-8">
+                                <div class="p-1 rounded-2xl flex gap-1 ${state.isDarkMode ? 'bg-zinc-900' : 'bg-zinc-100'}">
+                                    <button onclick="state.writingMode='handwriting'; router.render()" class="px-5 py-2 rounded-xl text-xs flex items-center gap-2 transition-all ${state.writingMode === 'handwriting' ? (state.isDarkMode ? 'bg-zinc-700 shadow-lg' : 'bg-white shadow-md') : 'opacity-40'}">
+                                        <i data-lucide="pen-tool" style="width:14px"></i> 손글씨
+                                    </button>
+                                    <button onclick="state.writingMode='typing'; router.render()" class="px-5 py-2 rounded-xl text-xs flex items-center gap-2 transition-all ${state.writingMode === 'typing' ? (state.isDarkMode ? 'bg-zinc-700 shadow-lg' : 'bg-white shadow-md') : 'opacity-40'}">
+                                        <i data-lucide="keyboard" style="width:14px"></i> 타이핑
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="flex-1 flex flex-col min-h-[400px]">
+                                ${state.writingMode === 'typing' ? `
+                                    <div class="relative flex-1 grid place-items-start">
+                                        <div class="col-start-1 row-start-1 w-full text-2xl md:text-3xl leading-[2.2] text-center whitespace-pre-wrap select-none p-0 pointer-events-none transition-opacity ${state.isDarkMode ? 'text-zinc-800' : 'text-stone-200'}">
+                                            ${state.currentQuote.content}
+                                        </div>
+                                        <textarea id="typing-area" autoFocus spellCheck="false" class="col-start-1 row-start-1 w-full h-full text-2xl md:text-3xl leading-[2.2] text-center p-0 transition-all ${state.isDarkMode ? 'text-zinc-100' : 'text-zinc-950'}"></textarea>
+                                    </div>
+                                ` : `
+                                    <div class="flex-1 flex flex-col items-center">
+                                        <div class="relative w-full aspect-[4/5] rounded-[2rem] border overflow-hidden ${state.isDarkMode ? 'bg-zinc-900/20 border-zinc-800' : 'bg-white border-zinc-100 shadow-inner'}">
+                                            <div class="absolute inset-0 flex items-center justify-center p-10 pointer-events-none opacity-5">
+                                               <p class="text-3xl text-center leading-relaxed font-bold">${state.currentQuote.content}</p>
+                                            </div>
+                                            <canvas id="writing-canvas" class="w-full h-full relative z-10"></canvas>
+                                        </div>
+                                        <button onclick="router.render()" class="mt-6 p-3 opacity-30 hover:opacity-100 transition-opacity"><i data-lucide="rotate-ccw"></i></button>
+                                    </div>
+                                `}
+                            </div>
+
+                            <div class="fixed bottom-10 left-0 w-full flex justify-center px-10">
+                                <button onclick="actions.saveTranscription()" class="w-full max-w-sm py-4 rounded-2xl flex items-center justify-center gap-3 text-sm tracking-[0.3em] transition-all hover:scale-[1.02] active:scale-95 ${state.isDarkMode ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-900 text-white shadow-2xl'}">
+                                    <i data-lucide="check-circle" style="width:18px"></i> 저장 및 완료
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    if (state.writingMode === 'handwriting') setTimeout(actions.initCanvas, 50);
+                } else if (state.view === 'archive') {
+                    backBtn.classList.add('hidden');
+                    main.innerHTML = `
+                        <div class="space-y-10 fade-in">
+                            <h2 class="text-3xl font-light tracking-tight">나의 서재</h2>
+                            ${state.archives.length === 0 ? '<div class="py-20 text-center opacity-30 font-sans">아직 필사한 기록이 없습니다.</div>' : `
+                                <div class="grid gap-8">
+                                    ${state.archives.map(a => `
+                                        <div class="p-8 rounded-[2rem] border ${state.isDarkMode ? 'bg-zinc-900/40 border-zinc-800' : 'bg-white border-zinc-100 shadow-sm'}">
+                                            <div class="flex justify-between items-center mb-6">
+                                                <div class="flex items-center gap-2 opacity-40 text-[10px] tracking-widest font-sans uppercase">
+                                                    <i data-lucide="calendar" style="width:12px"></i> ${a.date}
+                                                </div>
+                                                <button onclick="actions.deleteArchive(${a.id})" class="text-red-400 hover:opacity-60 transition-opacity"><i data-lucide="trash-2" style="width:16px"></i></button>
+                                            </div>
+                                            <p class="text-xs opacity-40 mb-2">— ${a.quote.author}, ${a.quote.title}</p>
+                                            ${a.mode === 'typing' ? `<p class="text-lg leading-relaxed whitespace-pre-wrap">${a.content}</p>` : `
+                                                <div class="rounded-xl border p-2 ${state.isDarkMode ? 'bg-white/5 border-zinc-800' : 'bg-stone-50 border-zinc-50'}">
+                                                    <img src="${a.content}" class="w-full h-auto" />
+                                                </div>
+                                            `}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `}
+                        </div>
+                    `;
+                } else if (state.view === 'settings') {
+                    backBtn.classList.add('hidden');
+                    main.innerHTML = `
+                        <div class="space-y-10 fade-in">
+                            <div class="space-y-2">
+                                <h2 class="text-3xl font-light tracking-tight">설정</h2>
+                                <p class="text-sm opacity-40 font-sans tracking-wide">취향에 맞는 필사 환경을 만듭니다.</p>
+                            </div>
+                            <section class="space-y-6">
+                                <h3 class="text-xs uppercase tracking-[0.2em] opacity-40 font-sans font-bold">카테고리 필터</h3>
+                                <div class="rounded-3xl border overflow-hidden ${state.isDarkMode ? 'border-zinc-800 bg-zinc-900/20' : 'border-zinc-100 bg-white shadow-sm'}">
+                                    ${AVAILABLE_CATEGORIES.map((cat, idx) => `
+                                        <button onclick="actions.toggleCategory('${cat}')" class="w-full flex justify-between items-center px-8 py-6 text-sm font-sans transition-all active:bg-zinc-500/5 ${idx !== AVAILABLE_CATEGORIES.length - 1 ? 'border-b ' + (state.isDarkMode ? 'border-zinc-800' : 'border-zinc-50') : ''}">
+                                            <span class="${state.activeCategories.includes(cat) ? 'opacity-100' : 'opacity-20'}">${cat}</span>
+                                            ${state.activeCategories.includes(cat) ? '<i data-lucide="check" class="text-zinc-500" style="width:16px"></i>' : ''}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </section>
+                            <section class="space-y-4 pt-4">
+                                <button onclick="actions.resetAll()" class="w-full text-center py-5 rounded-2xl border border-red-500/20 text-red-500 text-sm font-sans hover:bg-red-500/5 transition-all">
+                                    모든 기록 초기화
+                                </button>
+                            </section>
+                        </div>
+                    `;
+                }
+                updateIcons();
+            }
+        };
+
+        // --- 기능 로직 ---
+        const actions = {
+            initCanvas: () => {
+                const canvas = document.getElementById('writing-canvas');
+                if (!canvas) return;
+                const rect = canvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                state.ctx = canvas.getContext('2d');
+                state.ctx.scale(dpr, dpr);
+                state.ctx.lineCap = 'round';
+                state.ctx.lineJoin = 'round';
+                state.ctx.lineWidth = 2.0;
+
+                const getPos = (e) => {
+                    const r = canvas.getBoundingClientRect();
+                    const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+                    const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+                    return { x: clientX - r.left, y: clientY - r.top };
+                };
+
+                const start = (e) => {
+                    state.isDrawing = true;
+                    const p = getPos(e);
+                    state.ctx.beginPath();
+                    state.ctx.moveTo(p.x, p.y);
+                    if (e.pointerType === 'pen') state.ctx.lineWidth = Math.max(1, (e.pressure * 6) || 2.5);
+                };
+
+                const move = (e) => {
+                    if (!state.isDrawing) return;
+                    const p = getPos(e);
+                    if (e.pressure) state.ctx.lineWidth = Math.max(1, e.pressure * 6);
+                    state.ctx.lineTo(p.x, p.y);
+                    state.ctx.strokeStyle = state.isDarkMode ? '#FFFFFF' : '#000000';
+                    state.ctx.stroke();
+                    e.preventDefault();
+                };
+
+                const end = () => { if(state.isDrawing) { state.isDrawing = false; state.ctx.closePath(); } };
+
+                canvas.addEventListener('pointerdown', start);
+                canvas.addEventListener('pointermove', move);
+                canvas.addEventListener('pointerup', end);
+                canvas.addEventListener('pointerleave', end);
+                canvas.addEventListener('pointercancel', end);
+            },
+            saveTranscription: () => {
+                let content = "";
+                if (state.writingMode === 'typing') {
+                    content = document.getElementById('typing-area').value;
+                    if (!content.trim()) return;
+                } else {
+                    const canvas = document.getElementById('writing-canvas');
+                    content = canvas.toDataURL();
+                }
+                
+                const entry = {
+                    id: Date.now(),
+                    date: new Date().toLocaleDateString(),
+                    quote: state.currentQuote,
+                    mode: state.writingMode,
+                    content: content
+                };
+                
+                state.archives.unshift(entry);
+                saveToLocal();
+                router.navigate('archive');
+            },
+            deleteArchive: (id) => {
+                if (confirm("이 기록을 삭제할까요?")) {
+                    state.archives = state.archives.filter(a => a.id !== id);
+                    saveToLocal();
+                    router.render();
+                }
+            },
+            toggleCategory: (cat) => {
+                if (state.activeCategories.includes(cat)) {
+                    state.activeCategories = state.activeCategories.filter(c => c !== cat);
+                } else {
+                    state.activeCategories.push(cat);
+                }
+                saveToLocal();
+                router.render();
+            },
+            resetAll: () => {
+                if (confirm("정말 모든 필사 기록을 영구적으로 삭제할까요?")) {
+                    state.archives = [];
+                    saveToLocal();
+                    router.render();
+                }
+            }
+        };
+
+        // --- 초기화 ---
+        window.onload = () => {
+            applyTheme();
+            document.getElementById('theme-toggle').onclick = toggleTheme;
+            router.render();
+        };
+    </script>
+</body>
+</html>
+
+```
         const saveToLocal = () => {
             localStorage.setItem('goyo_theme', state.isDarkMode ? 'dark' : 'light');
             localStorage.setItem('goyo_categories', JSON.stringify(state.activeCategories));
